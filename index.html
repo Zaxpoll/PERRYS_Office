@@ -1059,13 +1059,14 @@
 
     if (table === 'messages') {
       if (ev === 'DELETE') {
+        var gone = findMsg(old.id);
         state.messages = state.messages.filter(function (m) { return String(m.id) !== String(old.id); });
+        if (gone && ui.channel === gone.ch) { renderRoom(); } else { renderChanListOnly(); }
       } else {
         var m = mapMsg(row);
         if (!findMsg(m.id)) { state.messages.push(m); }
+        if (ui.channel === m.ch) { renderRoom(); } else { renderChanListOnly(); }
       }
-      if (ui.channel === (row.channel_id || '')) { renderRoom(); }
-      else if (ev !== 'DELETE') { renderChanListOnly(); }
       stampSync();
       return;
     }
