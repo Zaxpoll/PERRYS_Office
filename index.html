@@ -292,7 +292,7 @@
   .chat__head > div { min-width: 0; }
   .chat__head h2 { font-size: 15px; font-weight: 700; }
   .chat__desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-  .chat__log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; }
+  .chat__log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; overscroll-behavior: contain; overflow-anchor: none; }
 
   .msg { display: flex; gap: 9px; max-width: 94%; }
   .msg__avatar {
@@ -804,6 +804,10 @@
   var retryTimer = null;
   var connected = false;
 
+  /* 채팅 로그 스크롤 상태: ch = 현재 그려진 채널, sig = 마지막 HTML, pinned = 바닥 고정 여부, top = 마지막 스크롤 위치 */
+  var BOTTOM_GAP = 60;
+  var logState = { ch: null, sig: '', pinned: true, top: 0 };
+
   /* ---------------- utils ---------------- */
   function $(id) { return document.getElementById(id); }
 
@@ -1196,8 +1200,10 @@
     el.senderSelect.innerHTML = html;
   }
 
-  function renderRoom() {
+  function renderRoom(opts) {
+    opts = opts || {};
     var current = currentChannelDef();
+    var chSwitch = (logState.ch !== current.id) || (ui.channel !== current.id);
     ui.channel = current.id;
 
     renderChanList(current);
@@ -1230,22 +1236,84 @@
     }
     msgs.sort(function (a, b) { return a.ts - b.ts; });
 
+    var html;
     if (!msgs.length) {
-      el.chatLog.innerHTML = '<div class="empty"><b>아직 대화가 없습니다.</b><span>' +
+      html = '<div class="empty"><b>아직 대화가 없습니다.</b><span>' +
         (current.kind === 'team' ? '팀 피클이 합류하면 ' + esc(current.team.name) + ' 채널이 열립니다.' : '첫 메시지를 남겨 보세요.') +
         '</span></div>';
     } else {
-      var html = '';
+      html = '';
       for (var n = 0; n < msgs.length; n++) { html += msgHTML(msgs[n]); }
-      el.chatLog.innerHTML = html;
     }
 
+    applyLogHTML(current.id, html, chSwitch, opts.forceBottom);
+
     renderSenderSelect();
-    scrollLog();
+  }
+
+  /* 로그가 바닥에 붙어 있는지(여유 60px 이내) */
+  function logNearBottom() {
+    var a = el.chatLog;
+    if (!a) { return true; }
+    return (a.scrollHeight - a.scrollTop - a.clientHeight) <= BOTTOM_GAP;
+  }
+
+  function logVisible() {
+    return !!(el.chatLog && el.chatLog.clientHeight > 0);
+  }
+
+  /* 채팅 로그 DOM 반영: 내용이 그대로면 재렌더링 생략, 위로 올려 읽는 중이면 위치 유지 */
+  function applyLogHTML(chId, html, chSwitch, forceBottom) {
+    var log = el.chatLog;
+    if (!log) { return; }
+
+    /* 채널을 바꿨거나 처음 그리는 경우: 맨 아래로 */
+    if (chSwitch || logState.ch !== chId) {
+      log.innerHTML = html;
+      logState.ch = chId;
+      logState.sig = html;
+      logState.pinned = true;
+      logState.top = 0;
+      scrollLog();
+      return;
+    }
+
+    if (html !== logState.sig) {
+      var prevTop = log.scrollTop;
+      var wasPinned = logState.pinned || logNearBottom();
+      log.innerHTML = html;
+      logState.sig = html;
+
+      if (forceBottom || wasPinned) {
+        logState.pinned = true;
+        scrollLog();
+      } else if (logVisible()) {
+        /* 읽던 위치 그대로 복원 (아래로 튀지 않게) */
+        var maxTop = Math.max(0, log.scrollHeight - log.clientHeight);
+        log.scrollTop = Math.min(prevTop, maxTop);
+        logState.top = log.scrollTop;
+        logState.pinned = logNearBottom();
+      }
+      return;
+    }
+
+    if (forceBottom) {
+      logState.pinned = true;
+      scrollLog();
+    }
   }
 
   function scrollLog() {
     if (el.chatLog) { el.chatLog.scrollTop = el.chatLog.scrollHeight; }
+  }
+
+  /* 탭을 다시 열 때: 바닥에 붙어 있었으면 맨 아래, 아니면 읽던 위치로 */
+  function restoreLogScroll() {
+    var log = el.chatLog;
+    if (!log) { return; }
+    if (logState.pinned) { scrollLog(); return; }
+    var maxTop = Math.max(0, log.scrollHeight - log.clientHeight);
+    log.scrollTop = Math.min(logState.top, maxTop);
   }
 
   function resolveSender() {
@@ -1272,7 +1340,7 @@
       if (res.error) { syncError('전송 실패'); toast('메시지를 보내지 못했습니다. 연결을 확인해 주세요.'); el.msgInput.value = text; return; }
       var m = mapMsg(res.data);
       if (!findMsg(m.id)) { state.messages.push(m); }
-      renderRoom();
+      renderRoom({ forceBottom: true });
       stampSync('전송됨');
     });
 
@@ -1984,7 +2052,7 @@
     for (var p = 0; p < panels.length; p++) {
       panels[p].classList.toggle('is-active', panels[p].getAttribute('data-panel') === name);
     }
-    if (name === 'room') { scrollLog(); }
+    if (name === 'room') { restoreLogScroll(); }
   }
 
   /* ---------------- render all ---------------- */
@@ -1999,6 +2067,12 @@
 
   /* ---------------- events ---------------- */
   function bind() {
+    /* 사용자가 직접 스크롤한 위치를 기억 (바닥 고정 여부 판단) */
+    el.chatLog.addEventListener('scroll', function () {
+      logState.top = el.chatLog.scrollTop;
+      logState.pinned = logNearBottom();
+    }, { passive: true });
+
     $('renameBtn').addEventListener('click', modalRename);
     $('refreshBtn').addEventListener('click', function () {
       toast('서버에서 새로 불러오는 중…');
