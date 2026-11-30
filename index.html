@@ -900,6 +900,15 @@
     };
   }
 
+  /* 팀 표시 순서: DB teams.sort_order 오름차순(동률이면 등록순).
+     회의실 채널·조직도 카드·업무 담당·메모 범위가 모두 이 순서를 따릅니다. */
+  function sortTeams() {
+    state.teams.sort(function (a, b) {
+      if (a.sortOrder !== b.sortOrder) { return a.sortOrder - b.sortOrder; }
+      return a.createdAt - b.createdAt;
+    });
+  }
+
   function mapMsg(r) {
     var isSys = (r.sender_role === '시스템');
     return {
@@ -982,6 +991,7 @@
         if (settings[s].key === 'company') { state.company = settings[s].value || state.company; }
       }
       state.teams = (res[1].data || []).map(mapTeam);
+      sortTeams();
       state.messages = (res[2].data || []).map(mapMsg);
       state.tasks = (res[3].data || []).map(mapTask);
       state.memos = (res[4].data || []).map(mapMemo);
@@ -1046,10 +1056,7 @@
         var idx = -1;
         for (var i = 0; i < state.teams.length; i++) { if (state.teams[i].id === t.id) { idx = i; } }
         if (idx >= 0) { state.teams[idx] = t; } else { state.teams.push(t); }
-        state.teams.sort(function (a, b) {
-          if (a.sortOrder !== b.sortOrder) { return a.sortOrder - b.sortOrder; }
-          return a.createdAt - b.createdAt;
-        });
+        sortTeams();
       }
       renderHeader();
       renderRoom();
@@ -1803,7 +1810,7 @@
           if (res.error) { err.textContent = '팀을 추가하지 못했습니다.'; err.hidden = false; return; }
           var t = mapTeam(res.data);
           if (!findTeam(t.id)) { state.teams.push(t); }
-          state.teams.sort(function (a, b) { return a.sortOrder - b.sortOrder; });
+          sortTeams();
 
           sb.from('messages').insert({
             channel_id: 'all', sender_name: '시스템', sender_role: '시스템',
