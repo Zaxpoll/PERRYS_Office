@@ -49,7 +49,7 @@
   :focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
   .is-hidden { display: none !important; }
 
-  .app { max-width: 960px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
+  .app { max-width: 1140px; margin: 0 auto; padding: 16px 16px calc(40px + env(safe-area-inset-bottom)); }
 
   /* ---------- header ---------- */
   .topbar { margin-bottom: 4px; }
@@ -118,23 +118,40 @@
   .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--muted); display: inline-block; flex: 0 0 6px; }
   .dot--on { background: var(--green); box-shadow: 0 0 0 3px rgba(61, 119, 88, .14); }
 
+  .topbar__side { display: flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  .badge-count {
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    font-size: 10.5px; font-weight: 700; color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .badge-count b { color: var(--ink); font-weight: 800; }
+  .badge-count__sep { color: #c3bba9; font-weight: 600; }
+
   .tabs {
     position: sticky;
     top: 0;
     z-index: 40;
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin-top: 6px;
-    padding: 6px 0 2px;
-    background: rgba(246, 243, 236, .95);
+    display: flex;
+    gap: 5px;
+    margin-top: 11px;
+    padding: 5px 0 3px;
+    background: rgba(255, 253, 248, .97);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+    overflow-x: auto;
+    scrollbar-width: none;
   }
+  .tabs::-webkit-scrollbar { display: none; }
   .tab {
+    flex: 1 0 auto;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
     font-size: 13px;
     font-weight: 600;
-    padding: 10px 6px;
+    padding: 9px 10px;
     border-radius: 11px;
     border: 1px solid var(--line);
     background: var(--surface);
@@ -145,6 +162,7 @@
   }
   .tab:hover { background: var(--surface-2); }
   .tab.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .tab__ico { font-size: 14px; line-height: 1; }
 
   /* ---------- panels & sections ---------- */
   .panel { display: none; padding-top: 16px; }
@@ -550,6 +568,168 @@
   }
   .toast.is-in { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ---------- office map ---------- */
+  .map-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+    padding: 10px 10px 0;
+  }
+  .map-scroll {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border-radius: 12px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  .map-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1672 / 941;
+    container-type: inline-size;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #e8dfd0;
+  }
+  .map-img {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    object-fit: cover;
+    display: block;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .zone {
+    position: absolute;
+    margin: 0; padding: 0;
+    border: 1.5px dashed rgba(86, 68, 45, .5);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0);
+    cursor: pointer;
+    transition: background .16s, border-color .16s, box-shadow .16s;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+  }
+  .zone:hover, .zone:focus-visible {
+    background: rgba(255, 255, 255, .16);
+    border-color: rgba(70, 52, 30, .8);
+    box-shadow: 0 8px 22px rgba(70, 52, 30, .16);
+  }
+  .zone__tag {
+    position: absolute;
+    top: 1.4%; left: 1.2%;
+    display: inline-flex; flex-direction: column; gap: 1px;
+    padding: .55cqw 1.05cqw;
+    border-radius: 9px;
+    background: rgba(255, 253, 248, .95);
+    border: 1px solid rgba(140, 118, 88, .3);
+    box-shadow: 0 3px 10px rgba(70, 55, 35, .14);
+    font-size: clamp(9.5px, 1.12cqw, 13px);
+    font-weight: 800;
+    color: #3d3528;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .zone__tag em { font-style: normal; font-weight: 600; font-size: .78em; color: #8d816c; }
+  .zone--lounge .zone__tag { top: 1.6%; left: auto; right: 1.2%; align-items: flex-end; text-align: right; }
+
+  .cast { position: absolute; inset: 0; pointer-events: none; }
+  .cast__item {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center;
+    padding: 0; border: 0; background: none;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: transform .16s ease, filter .16s;
+    filter: drop-shadow(0 5px 7px rgba(60, 45, 25, .25));
+  }
+  .cast__item:hover, .cast__item:focus-visible { transform: translate(-50%, -100%) scale(1.08); z-index: 6; }
+  .cast__figure { width: clamp(30px, 4.2cqw, 54px); line-height: 0; }
+  .cast__figure svg { width: 100%; height: auto; display: block; }
+  .cast__tag {
+    margin-top: -.7cqw;
+    padding: .1em .5em;
+    border-radius: 999px;
+    background: rgba(35, 31, 25, .84);
+    color: #fff;
+    font-size: clamp(8px, .95cqw, 11px);
+    font-weight: 800;
+    line-height: 1.55;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
+  }
+  .cast__item--vacant .cast__tag { background: rgba(120, 112, 100, .78); }
+
+  .cast__bubble {
+    position: absolute;
+    left: calc(50% + var(--bx, 0%));
+    bottom: calc(100% + 1px);
+    transform: translateX(-50%);
+    display: flex; flex-direction: column; gap: 1px;
+    width: max-content;
+    max-width: 20cqw;
+    padding: .5cqw .78cqw;
+    border-radius: 10px;
+    background: rgba(255, 252, 246, .97);
+    border: 1px solid rgba(148, 124, 92, .38);
+    box-shadow: 0 8px 18px rgba(60, 45, 25, .2);
+    font-size: clamp(9px, .98cqw, 12px);
+    line-height: 1.32;
+    color: #3a3329;
+    text-align: left;
+  }
+  .cast__bubble b { font-size: .9em; font-weight: 800; color: #8a6642; }
+  .cast__bubble-text {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+  }
+  .cast__bubble time { font-size: .8em; color: #9c9281; font-variant-numeric: tabular-nums; }
+  .cast__bubble::after {
+    content: "";
+    position: absolute;
+    bottom: -5px;
+    left: calc(50% - var(--bx, 0cqw));
+    width: 8px; height: 8px;
+    transform: translateX(-50%) rotate(45deg);
+    background: rgba(255, 252, 246, .97);
+    border-right: 1px solid rgba(148, 124, 92, .38);
+    border-bottom: 1px solid rgba(148, 124, 92, .38);
+  }
+  .cast__figure { animation: bob 4.2s ease-in-out infinite; }
+  .cast__item:nth-child(2n) .cast__figure { animation-delay: -1.2s; }
+  .cast__item:nth-child(3n) .cast__figure { animation-delay: -2.6s; }
+  .cast__item:nth-child(5n) .cast__figure { animation-delay: -3.4s; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-2.5%); } }
+  @media (prefers-reduced-motion: reduce) { .cast__figure { animation: none; } }
+
+  .map-bar {
+    display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap;
+    padding: 10px 4px 12px;
+  }
+  .map-toggle {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--line-2);
+    background: var(--surface-2);
+    color: var(--ink-2);
+    font-size: 12px; font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .map-toggle.is-on { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .map-toggle b { font-weight: 800; }
+  .map-toggle__dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; }
+  .map-toggle.is-on .map-toggle__dot { opacity: 1; }
+  .map-hint { font-size: 11.5px; color: var(--muted); }
+  .map-updated { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+
   /* ---------- mobile ---------- */
   @media (max-width: 819px) {
     .room { grid-template-columns: minmax(0, 1fr); gap: 10px; }
@@ -593,6 +773,13 @@
     .seg__btn { padding: 5px 7px; font-size: 11px; }
     .modal { padding: 16px 15px 14px; }
     .sec-title { font-size: 12.5px; }
+    .tabs { gap: 5px; }
+    .tab { padding: 8px 9px; font-size: 12.5px; }
+    .map-card { padding: 7px 7px 0; border-radius: 15px; }
+    .map-stage { min-width: 720px; border-radius: 10px; }
+    .map-bar { padding: 9px 2px 11px; gap: 8px; }
+    .map-hint { display: none; }
+    .map-updated { margin-left: 0; font-size: 10.5px; }
   }
 
   /* ---------- live connection badge ---------- */
@@ -627,30 +814,60 @@
             <div class="brand__line">
               <h1 id="companyName">페리스</h1>
               <button type="button" class="icon-btn" id="renameBtn" aria-label="회사명 변경" title="회사명 변경">&#9998;</button>
-              <span class="badge-live" id="connBadge"><span class="dot"></span><span id="connText">연결 중…</span></span>
+              <span class="badge-proto">프로토타입</span>
             </div>
             <p class="brand__sub">가상 회사 공동작업 비서실 · 실시간</p>
           </div>
         </div>
-        <button type="button" class="btn btn--sm btn--ghost" id="refreshBtn" title="서버에서 최신 상태로 새로고침">새로고침</button>
+        <div class="topbar__side">
+          <span class="badge-count" title="활성 팀 / 전체 팀">활성 팀 <b id="teamActiveCount">0</b><span class="badge-count__sep">/</span><b id="teamTotalCount">0</b></span>
+          <span class="badge-live" id="connBadge"><span class="dot"></span><span id="connText">연결 중…</span></span>
+          <button type="button" class="btn btn--sm btn--ghost" id="refreshBtn" title="서버에서 최신 상태로 새로고침">새로고침</button>
+        </div>
       </div>
+      <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
+        <button type="button" class="tab is-on" role="tab" aria-selected="true" data-tab="map"><span class="tab__ico" aria-hidden="true">🗺️</span>오피스 맵</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="room"><span class="tab__ico" aria-hidden="true">💬</span>회의실</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="work"><span class="tab__ico" aria-hidden="true">📋</span>작업실</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="org"><span class="tab__ico" aria-hidden="true">🏢</span>조직현황</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="memo"><span class="tab__ico" aria-hidden="true">📝</span>사내 메모</button>
+      </nav>
       <div class="statusbar">
         <span class="statusbar__item"><span class="dot dot--on"></span>사장 오세철 · 총괄 오이지 온라인</span>
-        <span class="statusbar__item">활성 <b id="activeCount">2</b> / 좌석 <b id="seatCount">7</b></span>
+        <span class="statusbar__item">인원 <b id="activeCount">2</b> / 좌석 <b id="seatCount">7</b></span>
         <span class="statusbar__item statusbar__item--muted" id="saveState" aria-live="polite">동기화 대기</span>
       </div>
     </div>
   </header>
 
-  <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
-    <button type="button" class="tab is-on" role="tab" aria-selected="true" data-tab="room">회의실</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="work">작업실</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="org">조직·현황</button>
-    <button type="button" class="tab" role="tab" aria-selected="false" data-tab="memo">사내 메모</button>
-  </nav>
+  <!-- ============ 오피스 맵 ============ -->
+  <section class="panel is-active" data-panel="map" role="tabpanel" aria-label="오피스 맵">
+    <div class="map-card">
+      <div class="map-scroll">
+        <div class="map-stage" id="mapStage">
+          <img class="map-img" src="assets/office-map-bg.jpg" alt="페리스 비서실 오피스 전경 · 회의실, 지휘실, 팀 데스크, 휴식 라운지" draggable="false">
+          <button type="button" class="zone zone--meet" data-map-ch="all" style="left:1%;top:27%;width:30%;height:65%" aria-label="전사 대회의실 · 전체 채널 열기">
+            <span class="zone__tag">🏛️ 전사 대회의실<em>전체 채널 · 눌러 입장</em></span>
+          </button>
+          <button type="button" class="zone zone--cmd" data-map-ch="cmd" style="left:36.5%;top:21.5%;width:27%;height:18.5%" aria-label="지휘실 컨트롤타워 · 지휘 채널 열기">
+            <span class="zone__tag">💙 지휘실 · 컨트롤타워<em>사장·총괄 전용</em></span>
+          </button>
+          <button type="button" class="zone zone--lounge" data-map-ch="all" style="left:68.5%;top:21%;width:30%;height:71%" aria-label="휴식 라운지 · 전체 채널 열기">
+            <span class="zone__tag">☕ 휴식 라운지<em>커피 · 잡담</em></span>
+          </button>
+          <div class="cast" id="mapCast" aria-live="off"></div>
+        </div>
+      </div>
+      <div class="map-bar">
+        <button type="button" class="map-toggle is-on" id="bubbleToggle" aria-pressed="true"><span class="map-toggle__dot"></span>💬 말풍선 <b>ON</b></button>
+        <p class="map-hint">팀원이나 구역을 누르면 회의실 해당 채널로 이동합니다. (모바일은 옆으로 밀어 보세요)</p>
+        <p class="map-updated" id="mapUpdated"></p>
+      </div>
+    </div>
+  </section>
 
   <!-- ============ 회의실 ============ -->
-  <section class="panel is-active" data-panel="room" role="tabpanel" aria-label="회의실">
+  <section class="panel" data-panel="room" role="tabpanel" aria-label="회의실">
     <div class="room">
       <aside class="chan-panel card" aria-label="채널 목록">
         <div class="chan-panel__head">채널</div>
@@ -1063,6 +1280,7 @@
       renderTaskTeamOptions();
       renderTasks();
       renderOrg();
+      renderMap();
       renderMemos();
       stampSync();
       return;
@@ -1078,6 +1296,7 @@
         if (!findMsg(m.id)) { state.messages.push(m); }
         if (ui.channel === m.ch) { renderRoom(); } else { renderChanListOnly(); }
       }
+      renderMap();
       stampSync();
       return;
     }
@@ -1111,6 +1330,164 @@
     }
   }
 
+  /* ---------------- office map ---------------- */
+  var MAP_SLOTS = [
+    { x: 39.5, y: 54.0 }, { x: 47.5, y: 54.0 }, { x: 55.6, y: 54.0 }, { x: 63.4, y: 54.0 },
+    { x: 39.5, y: 70.4 }, { x: 47.5, y: 70.4 }, { x: 55.6, y: 70.4 }, { x: 63.4, y: 70.4 },
+    { x: 39.5, y: 85.6 }, { x: 47.5, y: 85.6 }, { x: 55.6, y: 85.6 }, { x: 63.4, y: 85.6 }
+  ];
+  var CAST_THEMES = [
+    { c1: '#9db6d8', c2: '#4d6f9c' },
+    { c1: '#e3c39a', c2: '#a97c4c' },
+    { c1: '#a7ddc6', c2: '#4f9d81' },
+    { c1: '#f3b8ab', c2: '#cf6f5e' },
+    { c1: '#a9d5ee', c2: '#4f8fbc' },
+    { c1: '#ecd9a8', c2: '#b89546' },
+    { c1: '#d8bde4', c2: '#9b6cb0' },
+    { c1: '#9fd8ce', c2: '#4a968c' },
+    { c1: '#c8d99f', c2: '#83973f' },
+    { c1: '#f0c9a6', c2: '#c08a55' }
+  ];
+  var VACANT_THEME = { c1: '#ded8cc', c2: '#a9a294' };
+  var svgSeq = 0;
+  var mapState = { bubbles: true };
+
+  function castSVG(t) {
+    svgSeq++;
+    var gid = 'castg' + svgSeq;
+    return '<svg viewBox="0 0 64 78" aria-hidden="true">' +
+      '<defs><linearGradient id="' + gid + '" x1="0" y1="0" x2="0.25" y2="1">' +
+      '<stop offset="0" stop-color="' + t.c1 + '"/><stop offset="1" stop-color="' + t.c2 + '"/></linearGradient></defs>' +
+      '<ellipse cx="32" cy="74" rx="15" ry="3.4" fill="rgba(60,45,25,.20)"/>' +
+      '<rect x="3.4" y="41" width="11" height="7.4" rx="3.7" fill="' + t.c2 + '"/>' +
+      '<rect x="49.6" y="41" width="11" height="7.4" rx="3.7" fill="' + t.c2 + '"/>' +
+      '<path d="M32 6C46 6 57 17 57 34c0 18-10 32-25 32S7 52 7 34C7 17 18 6 32 6Z" fill="url(#' + gid + ')" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>' +
+      '<ellipse cx="23" cy="19.5" rx="8" ry="4.8" fill="rgba(255,255,255,.46)" transform="rotate(-22 23 19.5)"/>' +
+      '<ellipse cx="18.4" cy="42.4" rx="4.9" ry="3.1" fill="rgba(255,120,110,.34)"/>' +
+      '<ellipse cx="45.6" cy="42.4" rx="4.9" ry="3.1" fill="rgba(255,120,110,.34)"/>' +
+      '<ellipse cx="23" cy="34" rx="3.1" ry="3.9" fill="#2b2a2b"/>' +
+      '<ellipse cx="41" cy="34" rx="3.1" ry="3.9" fill="#2b2a2b"/>' +
+      '<circle cx="24.2" cy="32.5" r="1.15" fill="#fff"/><circle cx="42.2" cy="32.5" r="1.15" fill="#fff"/>' +
+      '<path d="M28 44.2c1.6 2.1 3.9 3.2 6.4 3.2s4.8-1.1 6.4-3.2" fill="none" stroke="#2b2a2b" stroke-width="2" stroke-linecap="round"/>' +
+      '</svg>';
+  }
+
+  function mapAnchorFor(m) {
+    if (m.kind === 'system') { return null; }
+    if (m.ch === 'cmd') { return m.senderName === '오세철' ? 'ceo' : 'coo'; }
+    if (m.ch === 'all') {
+      if (m.senderName === '오세철') { return 'ceo'; }
+      if (m.senderName === '오이지') { return 'coo'; }
+      for (var i = 0; i < state.teams.length; i++) {
+        if (state.teams[i].member && state.teams[i].member.name === m.senderName) { return 't:' + state.teams[i].id; }
+      }
+      return 'ceo';
+    }
+    return 't:' + m.ch;
+  }
+
+  /* 맵에 띄울 최신 말풍선: 서로 다른 인물 기준 최근 3건 */
+  function mapBubbles() {
+    var out = {};
+    var list = state.messages.slice().sort(function (a, b) { return b.ts - a.ts; });
+    var used = 0;
+    for (var i = 0; i < list.length && used < 3; i++) {
+      var m = list[i];
+      var key = mapAnchorFor(m);
+      if (!key || out[key]) { continue; }
+      var ok = (key === 'ceo' || key === 'coo');
+      for (var j = 0; !ok && j < state.teams.length; j++) {
+        if ('t:' + state.teams[j].id === key) { ok = true; }
+      }
+      if (!ok) { continue; }
+      out[key] = {
+        name: m.senderName,
+        text: m.text.length > 90 ? m.text.slice(0, 90) + '…' : m.text,
+        time: fmtTime(m.ts)
+      };
+      used++;
+    }
+    return out;
+  }
+
+  function castItem(o) {
+    var bubble = '';
+    if (o.bubble) {
+      bubble = '<span class="cast__bubble" style="--bx:' + (o.bx || '0cqw') + '">' +
+        '<b>' + esc(o.bubble.name) + '</b>' +
+        '<span class="cast__bubble-text">' + esc(o.bubble.text) + '</span>' +
+        '<time>' + esc(o.bubble.time) + '</time></span>';
+    }
+    return '<button type="button" class="cast__item' + (o.vacant ? ' cast__item--vacant' : '') + '"' +
+      ' style="left:' + o.x + '%;top:' + o.y + '%"' +
+      ' data-map-ch="' + esc(o.ch) + '"' +
+      ' aria-label="' + esc(o.name + ' · ' + o.role + ' — 회의실 열기') + '">' +
+      bubble +
+      '<span class="cast__figure">' + castSVG(o.t) + '</span>' +
+      '<span class="cast__tag">' + esc(o.name) + '</span>' +
+      '</button>';
+  }
+
+  function renderMap() {
+    var stage = el.mapCast;
+    if (!stage) { return; }
+    var bub = mapState.bubbles ? mapBubbles() : {};
+    var html = '';
+
+    html += castItem({
+      ch: 'cmd', x: 49.8, y: 30.6, t: CAST_THEMES[0], name: '사장님', role: '오세철 · CEO',
+      bubble: bub.ceo, bx: '-2.4cqw'
+    });
+    html += castItem({
+      ch: 'cmd', x: 58.6, y: 36.6, t: CAST_THEMES[1], name: '오이지', role: '총괄 · COO',
+      bubble: bub.coo, bx: '2.4cqw'
+    });
+
+    for (var i = 0; i < state.teams.length && i < MAP_SLOTS.length; i++) {
+      var t = state.teams[i];
+      var slot = MAP_SLOTS[i];
+      html += castItem({
+        ch: t.id, x: slot.x, y: slot.y,
+        t: t.member ? CAST_THEMES[(i + 2) % CAST_THEMES.length] : VACANT_THEME,
+        name: t.member ? t.member.name : '공석',
+        role: t.name,
+        vacant: !t.member,
+        bubble: bub['t:' + t.id]
+      });
+    }
+    stage.innerHTML = html;
+
+    var latest = 0;
+    for (var k = 0; k < state.messages.length; k++) {
+      if (state.messages[k].ts > latest) { latest = state.messages[k].ts; }
+    }
+    if (el.mapUpdated) {
+      el.mapUpdated.textContent = latest ? ('최근 대화 ' + fmtTime(latest) + ' · 실시간 반영') : '대화 불러오는 중…';
+    }
+  }
+
+  /* 맵에서 클릭한 구역·팀원의 회의실 채널로 이동 */
+  function openMapChannel(chId) {
+    var defs = channelDefs();
+    var ok = false;
+    for (var i = 0; i < defs.length; i++) { if (defs[i].id === chId) { ok = true; } }
+    ui.channel = ok ? chId : 'all';
+    setTab('room');
+    renderRoom({ forceBottom: true });
+  }
+
+  function setMapBubbles(on) {
+    mapState.bubbles = !!on;
+    var b = $('bubbleToggle');
+    if (b) {
+      b.classList.toggle('is-on', mapState.bubbles);
+      b.setAttribute('aria-pressed', mapState.bubbles ? 'true' : 'false');
+      b.innerHTML = '<span class="map-toggle__dot"></span>💬 말풍선 <b>' + (mapState.bubbles ? 'ON' : 'OFF') + '</b>';
+    }
+    try { localStorage.setItem('perris-map-bubbles', mapState.bubbles ? '1' : '0'); } catch (e) { /* noop */ }
+    renderMap();
+  }
+
   /* ---------------- header ---------------- */
   function renderHeader() {
     el.companyName.textContent = state.company;
@@ -1120,6 +1497,8 @@
     for (var i = 0; i < state.teams.length; i++) { if (state.teams[i].member) { activeTeams++; } }
     el.activeCount.textContent = String(activeTeams + 2);
     el.seatCount.textContent = String(state.teams.length + 2);
+    if (el.teamActiveCount) { el.teamActiveCount.textContent = String(activeTeams); }
+    if (el.teamTotalCount) { el.teamTotalCount.textContent = String(state.teams.length); }
   }
 
   /* ---------------- meeting room ---------------- */
@@ -2065,6 +2444,7 @@
   /* ---------------- render all ---------------- */
   function renderAll() {
     renderHeader();
+    renderMap();
     renderRoom();
     renderTaskTeamOptions();
     renderTasks();
@@ -2098,6 +2478,7 @@
     $('taskForm').addEventListener('submit', submitTask);
     $('addTeamBtn').addEventListener('click', modalAddTeam);
     $('memoAddBtn').addEventListener('click', function () { modalMemo(null); });
+    $('bubbleToggle').addEventListener('click', function () { setMapBubbles(!mapState.bubbles); });
 
     $('sendBtn').addEventListener('click', sendMessage);
     $('msgInput').addEventListener('keydown', function (ev) {
@@ -2120,6 +2501,9 @@
 
       node = target.closest('[data-tab]');
       if (node) { setTab(node.getAttribute('data-tab')); return; }
+
+      node = target.closest('[data-map-ch]');
+      if (node) { openMapChannel(node.getAttribute('data-map-ch')); return; }
 
       node = target.closest('[data-ch]');
       if (node) { ui.channel = node.getAttribute('data-ch'); renderRoom(); return; }
@@ -2166,7 +2550,11 @@
       companyName: $('companyName'),
       activeCount: $('activeCount'),
       seatCount: $('seatCount'),
+      teamActiveCount: $('teamActiveCount'),
+      teamTotalCount: $('teamTotalCount'),
       saveState: $('saveState'),
+      mapCast: $('mapCast'),
+      mapUpdated: $('mapUpdated'),
       chanList: $('chanList'),
       chatName: $('chatName'),
       chatDesc: $('chatDesc'),
@@ -2190,7 +2578,12 @@
     };
 
     bind();
-    setTab('room');
+    setTab('map');
+    try {
+      var savedBubbles = localStorage.getItem('perris-map-bubbles');
+      if (savedBubbles === '0') { mapState.bubbles = false; setMapBubbles(false); }
+    } catch (e) { /* noop */ }
+    renderMap();
     setConn('wait');
     el.saveState.textContent = '동기화 대기';
 
