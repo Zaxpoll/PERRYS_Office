@@ -619,7 +619,7 @@
   }
   .zone__tag {
     position: absolute;
-    top: 1.4%; left: 1.2%;
+    top: 1.4%; left: 2.2%;
     display: inline-flex; flex-direction: column; gap: 1px;
     padding: .55cqw 1.05cqw;
     border-radius: 9px;
@@ -647,7 +647,7 @@
     filter: drop-shadow(0 5px 7px rgba(60, 45, 25, .25));
   }
   .cast__item:hover, .cast__item:focus-visible { transform: translate(-50%, -100%) scale(1.08); z-index: 6; }
-  .cast__figure { width: clamp(30px, 4.2cqw, 54px); line-height: 0; }
+  .cast__figure { width: clamp(32px, 4.7cqw, 58px); line-height: 0; }
   .cast__figure svg { width: 100%; height: auto; display: block; }
   .cast__tag {
     margin-top: -.7cqw;
@@ -655,9 +655,9 @@
     border-radius: 999px;
     background: rgba(35, 31, 25, .84);
     color: #fff;
-    font-size: clamp(8px, .95cqw, 11px);
+    font-size: clamp(8px, 1.02cqw, 11.5px);
     font-weight: 800;
-    line-height: 1.55;
+    line-height: 1.5;
     white-space: nowrap;
     box-shadow: 0 2px 6px rgba(0, 0, 0, .18);
   }
@@ -670,13 +670,13 @@
     transform: translateX(-50%);
     display: flex; flex-direction: column; gap: 1px;
     width: max-content;
-    max-width: 20cqw;
+    max-width: 17cqw;
     padding: .5cqw .78cqw;
     border-radius: 10px;
     background: rgba(255, 252, 246, .97);
     border: 1px solid rgba(148, 124, 92, .38);
     box-shadow: 0 8px 18px rgba(60, 45, 25, .2);
-    font-size: clamp(9px, .98cqw, 12px);
+    font-size: clamp(9px, .94cqw, 11.5px);
     line-height: 1.32;
     color: #3a3329;
     text-align: left;
@@ -684,7 +684,7 @@
   .cast__bubble b { font-size: .9em; font-weight: 800; color: #8a6642; }
   .cast__bubble-text {
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
     overflow-wrap: anywhere;
@@ -700,6 +700,13 @@
     background: rgba(255, 252, 246, .97);
     border-right: 1px solid rgba(148, 124, 92, .38);
     border-bottom: 1px solid rgba(148, 124, 92, .38);
+  }
+  .cast__bubble--down { bottom: auto; top: calc(100% + 1px); }
+  .cast__bubble--down::after {
+    bottom: auto; top: -5px;
+    border-right: 0; border-bottom: 0;
+    border-left: 1px solid rgba(148, 124, 92, .38);
+    border-top: 1px solid rgba(148, 124, 92, .38);
   }
   .cast__figure { animation: bob 4.2s ease-in-out infinite; }
   .cast__item:nth-child(2n) .cast__figure { animation-delay: -1.2s; }
@@ -1386,26 +1393,40 @@
     return 't:' + m.ch;
   }
 
-  /* 맵에 띄울 최신 말풍선: 서로 다른 인물 기준 최근 3건 */
+  /* 인물별 x 위치와 좌석 줄(band) — 말풍선이 서로 겹치지 않게 배치하는 기준 */
+  function mapPos(key) {
+    if (key === 'ceo') { return { x: 49.8, band: 'exec' }; }
+    if (key === 'coo') { return { x: 58.6, band: 'exec' }; }
+    for (var i = 0; i < state.teams.length && i < MAP_SLOTS.length; i++) {
+      if ('t:' + state.teams[i].id === key) {
+        return { x: MAP_SLOTS[i].x, band: i < 4 ? 'r1' : (i < 8 ? 'r2' : 'r3') };
+      }
+    }
+    return null;
+  }
+
+  /* 맵에 띄울 최신 말풍선: 최근 3건, 같은 줄에서 20% 이상 떨어진 인물만 */
   function mapBubbles() {
     var out = {};
+    var placed = [];
     var list = state.messages.slice().sort(function (a, b) { return b.ts - a.ts; });
-    var used = 0;
-    for (var i = 0; i < list.length && used < 3; i++) {
+    for (var i = 0; i < list.length && placed.length < 3; i++) {
       var m = list[i];
       var key = mapAnchorFor(m);
       if (!key || out[key]) { continue; }
-      var ok = (key === 'ceo' || key === 'coo');
-      for (var j = 0; !ok && j < state.teams.length; j++) {
-        if ('t:' + state.teams[j].id === key) { ok = true; }
+      var pos = mapPos(key);
+      if (!pos) { continue; }
+      var clash = false;
+      for (var j = 0; j < placed.length; j++) {
+        if (placed[j].band === pos.band && Math.abs(placed[j].x - pos.x) < 20) { clash = true; }
       }
-      if (!ok) { continue; }
+      if (clash) { continue; }
       out[key] = {
         name: m.senderName,
-        text: m.text.length > 90 ? m.text.slice(0, 90) + '…' : m.text,
+        text: m.text.length > 70 ? m.text.slice(0, 70) + '…' : m.text,
         time: fmtTime(m.ts)
       };
-      used++;
+      placed.push({ band: pos.band, x: pos.x });
     }
     return out;
   }
@@ -1413,7 +1434,7 @@
   function castItem(o) {
     var bubble = '';
     if (o.bubble) {
-      bubble = '<span class="cast__bubble" style="--bx:' + (o.bx || '0cqw') + '">' +
+      bubble = '<span class="cast__bubble' + (o.mode === 'down' ? ' cast__bubble--down' : '') + '" style="--bx:' + (o.bx || '0cqw') + '">' +
         '<b>' + esc(o.bubble.name) + '</b>' +
         '<span class="cast__bubble-text">' + esc(o.bubble.text) + '</span>' +
         '<time>' + esc(o.bubble.time) + '</time></span>';
@@ -1452,6 +1473,7 @@
         name: t.member ? t.member.name : '공석',
         role: t.name,
         vacant: !t.member,
+        mode: (i >= 4 && i < 8) ? 'down' : 'up',
         bubble: bub['t:' + t.id]
       });
     }
