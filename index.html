@@ -626,7 +626,7 @@
     background: rgba(255, 253, 248, .95);
     border: 1px solid rgba(140, 118, 88, .3);
     box-shadow: 0 3px 10px rgba(70, 55, 35, .14);
-    font-size: clamp(9.5px, 1.12cqw, 13px);
+    font-size: clamp(8.8px, 1.12cqw, 13px);
     font-weight: 800;
     color: #3d3528;
     line-height: 1.25;
@@ -785,8 +785,19 @@
     .map-card { padding: 7px 7px 0; border-radius: 15px; }
     .map-stage { min-width: 880px; border-radius: 10px; }
     .map-bar { padding: 9px 2px 11px; gap: 8px; }
-    .map-hint { display: none; }
-    .map-updated { margin-left: 0; font-size: 10.5px; }
+    .map-hint { flex-basis: 100%; font-size: 10.5px; }
+    .map-updated { margin-left: auto; font-size: 10.5px; }
+    .brand-row { flex-wrap: wrap; gap: 6px; }
+    .topbar__side { width: 100%; justify-content: flex-start; gap: 5px; margin-top: 2px; }
+    .topbar__side .btn { margin-left: auto; }
+    .badge-proto { display: none; }
+    .badge-count, .badge-live { font-size: 10px; padding: 2px 7px; }
+  }
+
+  @media (max-width: 430px) {
+    .tab { padding: 8px 6px; font-size: 12px; gap: 2px; }
+    .tab__ico { display: none; }
+    .topbar__card { padding: 11px 12px 9px; }
   }
 
   /* ---------- live connection badge ---------- */
@@ -850,7 +861,7 @@
   <!-- ============ 오피스 맵 ============ -->
   <section class="panel is-active" data-panel="map" role="tabpanel" aria-label="오피스 맵">
     <div class="map-card">
-      <div class="map-scroll">
+      <div class="map-scroll" id="mapScroll">
         <div class="map-stage" id="mapStage">
           <img class="map-img" src="assets/office-map-bg.jpg" alt="페리스 비서실 오피스 전경 · 회의실, 지휘실, 팀 데스크, 휴식 라운지" draggable="false">
           <button type="button" class="zone zone--meet" data-map-ch="all" style="left:1%;top:27%;width:30%;height:65%" aria-label="전사 대회의실 · 전체 채널 열기">
@@ -1461,7 +1472,7 @@
     });
     html += castItem({
       ch: 'cmd', x: 58.6, y: 36.6, t: CAST_THEMES[1], name: '오이지', role: '총괄 · COO',
-      bubble: bub.coo, bx: '2.4cqw'
+      bubble: bub.coo, bx: '5.2cqw'
     });
 
     for (var i = 0; i < state.teams.length && i < MAP_SLOTS.length; i++) {
@@ -1496,6 +1507,15 @@
     ui.channel = ok ? chId : 'all';
     setTab('room');
     renderRoom({ forceBottom: true });
+  }
+
+  /* 모바일처럼 맵을 가로로 스크롤해야 할 때 중앙(팀 데스크)이 먼저 보이게 */
+  function centerMapScroll() {
+    var sc = $('mapScroll');
+    if (!sc) { return; }
+    if (sc.scrollWidth - sc.clientWidth > 8) {
+      sc.scrollLeft = Math.round((sc.scrollWidth - sc.clientWidth) * 0.45);
+    }
   }
 
   function setMapBubbles(on) {
@@ -2622,6 +2642,7 @@
 
     loadAll().then(function () {
       renderAll();
+      centerMapScroll();
       stampSync('동기화');
       subscribe();
     }).catch(function () {
