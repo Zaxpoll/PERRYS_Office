@@ -1,0 +1,36 @@
+{
+  "id": "/PERRYS_Office/",
+  "name": "페리스 비서실",
+  "short_name": "페리스 비서실",
+  "description": "가상 회사 페리스의 실시간 공동작업 비서실 — 오피스 맵·회의실·작업실·조직현황·사내 메모",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "/PERRYS_Office/",
+  "scope": "/PERRYS_Office/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f3ec",
+  "theme_color": "#f6f3ec",
+  "categories": ["productivity", "business"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

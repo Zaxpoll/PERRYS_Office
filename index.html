@@ -6,6 +6,16 @@
 <meta name="color-scheme" content="light">
 <meta name="description" content="페리스 비서실 · 실시간 공동작업 (Supabase Realtime)">
 <title>페리스 비서실</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f6f3ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="페리스 비서실">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <style>
   :root {
     --bg: #f6f3ec;
@@ -818,6 +828,30 @@
   .badge-live.is-wait .dot { background: var(--amber); box-shadow: none; }
   .badge-live.is-off { background: var(--red-soft); color: var(--red); border-color: #efd0c7; }
   .badge-live.is-off .dot { background: var(--red); box-shadow: none; }
+
+  /* ---------- 앱 설치(PWA) ---------- */
+  .btn--install {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #f8f2e6;
+    font-weight: 700;
+  }
+  .btn--install:hover { background: var(--navy-2); border-color: var(--navy-2); color: #fff; }
+  .btn--install::before { content: "\2913"; font-size: 11px; margin-right: 4px; opacity: .9; }
+
+  /* 설치된 앱(standalone)에서는 상태바 영역만큼 위 여백을 더 준다 */
+  @media (display-mode: standalone) {
+    .app { padding-top: calc(16px + env(safe-area-inset-top)); }
+  }
+  @media (display-mode: standalone) and (max-width: 640px) {
+    .app { padding-top: calc(12px + env(safe-area-inset-top)); }
+  }
+
+  @media (max-width: 640px) {
+    .topbar__side .btn { margin-left: 0; }
+    .topbar__side .btn:first-of-type { margin-left: auto; }
+    .composer input, .field input, .field select, .field textarea { font-size: 16px; }
+  }
 </style>
 </head>
 <body>
@@ -841,6 +875,7 @@
           <span class="badge-count" title="활성 팀 / 전체 팀">활성 팀 <b id="teamActiveCount">0</b><span class="badge-count__sep">/</span><b id="teamTotalCount">0</b></span>
           <span class="badge-live" id="connBadge"><span class="dot"></span><span id="connText">연결 중…</span></span>
           <button type="button" class="btn btn--sm btn--ghost" id="refreshBtn" title="서버에서 최신 상태로 새로고침">새로고침</button>
+          <button type="button" class="btn btn--sm btn--install is-hidden" id="installBtn" title="홈 화면에 앱으로 설치">앱 설치</button>
         </div>
       </div>
       <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
@@ -2585,6 +2620,87 @@
     });
   }
 
+  /* ---------------- PWA: 설치 · 서비스 워커 ---------------- */
+  var deferredInstall = null;
+  var isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+  function isStandalone() {
+    try {
+      if (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) { return true; }
+    } catch (e) { /* noop */ }
+    return window.navigator.standalone === true;
+  }
+
+  function setInstallVisible(on) {
+    var btn = $('installBtn');
+    if (!btn) { return; }
+    if (on && !isStandalone()) { btn.classList.remove('is-hidden'); }
+    else { btn.classList.add('is-hidden'); }
+  }
+
+  function modalIOSInstall() {
+    openModal({
+      title: '홈 화면에 추가',
+      sub: '아이폰·아이패드는 Safari에서 열었을 때만 앱으로 설치할 수 있습니다.',
+      html: '<ul class="bullet">' +
+        '<li>하단(또는 주소창)의 <b>공유</b> 버튼을 누릅니다.</li>' +
+        '<li>목록에서 <b>홈 화면에 추가</b>를 선택합니다.</li>' +
+        '<li>오른쪽 위 <b>추가</b>를 누르면 앱처럼 열리고, 이후 화면에는 주소창이 사라집니다.</li>' +
+        '</ul>',
+      actions: [{ label: '닫기', className: 'btn--primary' }]
+    });
+  }
+
+  function initPWA() {
+    var btn = $('installBtn');
+
+    if (isIOSDevice && !isStandalone()) { setInstallVisible(true); }
+
+    window.addEventListener('beforeinstallprompt', function (ev) {
+      ev.preventDefault();
+      deferredInstall = ev;
+      setInstallVisible(true);
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredInstall = null;
+      setInstallVisible(false);
+      toast('홈 화면에 설치되었습니다. 이제 앱처럼 열 수 있어요.');
+    });
+
+    if (btn) {
+      btn.addEventListener('click', function () {
+        if (deferredInstall) {
+          var prompt = deferredInstall;
+          prompt.prompt();
+          Promise.resolve(prompt.userChoice).then(function (res) {
+            deferredInstall = null;
+            if (res && res.outcome === 'accepted') {
+              setInstallVisible(false);
+            }
+          }).catch(function () { /* noop */ });
+          return;
+        }
+        if (isIOSDevice) { modalIOSInstall(); return; }
+        toast('브라우저 메뉴에서 “홈 화면에 추가” 또는 “앱 설치”를 선택해 주세요.');
+      });
+    }
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then(function (reg) {
+          try { reg.update(); } catch (e) { /* noop */ }
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') {
+              try { reg.update(); } catch (e) { /* noop */ }
+            }
+          });
+        }).catch(function () { /* 서비스 워커를 지원하지 않는 환경 */ });
+      });
+    }
+  }
+
   /* ---------------- init ---------------- */
   function init() {
     el = {
@@ -2620,6 +2736,7 @@
     };
 
     bind();
+    initPWA();
     setTab('map');
     try {
       var savedBubbles = localStorage.getItem('perris-map-bubbles');

@@ -19,6 +19,19 @@
 
 `settings` · `teams` · `messages` · `tasks` · `memos` — 모두 RLS 활성, 테스트용 `anon` 전체 허용 정책이 걸려 있고 `supabase_realtime` publication에 등록되어 있습니다.
 
+## 앱 설치(PWA)
+
+크롬(안드로이드)·엣지(PC)에서는 주소창 옆 설치 아이콘 또는 화면 상단 **[앱 설치]** 버튼으로 홈 화면에 추가하면 주소창 없는 앱처럼 실행됩니다.
+아이폰·아이패드는 Safari 공유 → **홈 화면에 추가**.
+
+| 파일 | 역할 |
+| --- | --- |
+| `manifest.webmanifest` | 이름·시작 주소(`/PERRYS_Office/`)·standalone·테마/배경색·아이콘 |
+| `sw.js` | 서비스 워커. Network-First, Supabase(`*.supabase.co`) 요청은 캐시 금지 |
+| `icons/` | `icon-192` / `icon-512` / `icon-maskable-512` / `apple-touch-icon`(180) / `favicon-32` |
+
+캐시는 `sw.js`의 `CACHE` 버전 문자열(`perris-office-…`)로 관리합니다. 배포 후 화면이 예전 상태로 보이면 이 값을 올려 푸시하면 됩니다.
+
 ## 참고
 
 - 정적 호스팅(GitHub Pages) + Supabase JS v2(CDN)만 사용합니다. 빌드 과정은 없습니다.
