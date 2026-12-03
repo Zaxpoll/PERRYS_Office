@@ -367,7 +367,7 @@
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 8px;
-    align-items: center;
+    align-items: end;
     padding: 11px 12px;
     border-top: 1px solid var(--line);
     background: var(--surface-2);
@@ -387,7 +387,15 @@
     font-size: 12.5px; font-weight: 600;
     background-position: calc(100% - 10px) 55%, calc(100% - 5px) 55%;
   }
-  .composer input { height: 38px; }
+  .composer textarea {
+    height: 38px;
+    min-height: 38px;
+    max-height: 140px;
+    line-height: 20px;
+    padding: 8px 11px;
+    resize: none;
+    overflow-y: auto;
+  }
 
   /* ---------- work board ---------- */
   .form-card { padding: 16px; margin-bottom: 14px; }
@@ -765,7 +773,7 @@
     .composer { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "sender sender" "input send"; }
     .sender { grid-area: sender; height: 36px; }
     .sender select { max-width: none; flex: 1; }
-    .composer input { grid-area: input; }
+    .composer textarea { grid-area: input; }
     .composer .btn { grid-area: send; }
   }
 
@@ -850,7 +858,7 @@
   @media (max-width: 640px) {
     .topbar__side .btn { margin-left: 0; flex: 0 0 auto; }
     .topbar__side .btn:first-of-type { margin-left: auto; }
-    .composer input, .field input, .field select, .field textarea { font-size: 16px; }
+    .composer textarea, .field input, .field select, .field textarea { font-size: 16px; }
   }
 
   /* 아주 좁은 화면(320~360px)에서는 상단 버튼 글자를 줄여 한 줄에 맞춘다 */
@@ -947,7 +955,7 @@
             <span class="sender__label">발신</span>
             <select id="senderSelect" aria-label="발신자 선택 (테스트용)"></select>
           </label>
-          <input id="msgInput" type="text" maxlength="500" autocomplete="off" placeholder="메시지 입력 후 Enter" aria-label="메시지 입력">
+          <textarea id="msgInput" rows="1" maxlength="4000" autocomplete="off" placeholder="메시지 입력 (Enter 전송 / Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
           <button type="button" class="btn btn--primary" id="sendBtn">전송</button>
         </div>
       </div>
@@ -1796,17 +1804,29 @@
     return { name: '오세철', role: '사장' };
   }
 
+  /* 입력창 높이 자동 조절 (1줄 ~ 최대 140px, 초과하면 내부 스크롤) */
+  function autoGrowInput() {
+    var box = el.msgInput;
+    if (!box) return;
+    box.style.height = 'auto';
+    var border = box.offsetHeight - box.clientHeight || 0;
+    var next = box.scrollHeight + border;
+    box.style.height = (next < 38 ? 38 : (next > 140 ? 140 : next)) + 'px';
+    box.style.overflowY = box.scrollHeight + border > 140 ? 'auto' : 'hidden';
+  }
+
   function sendMessage() {
     var text = el.msgInput.value.trim();
     if (!text) { el.msgInput.focus(); return; }
     var s = resolveSender();
     var ch = ui.channel;
     el.msgInput.value = '';
+    autoGrowInput();
 
     sb.from('messages').insert({
       channel_id: ch, sender_name: s.name, sender_role: s.role, content: text
     }).select().single().then(function (res) {
-      if (res.error) { syncError('전송 실패'); toast('메시지를 보내지 못했습니다. 연결을 확인해 주세요.'); el.msgInput.value = text; return; }
+      if (res.error) { syncError('전송 실패'); toast('메시지를 보내지 못했습니다. 연결을 확인해 주세요.'); el.msgInput.value = text; autoGrowInput(); return; }
       var m = mapMsg(res.data);
       if (!findMsg(m.id)) { state.messages.push(m); }
       renderRoom({ forceBottom: true });
@@ -2521,7 +2541,7 @@
     for (var p = 0; p < panels.length; p++) {
       panels[p].classList.toggle('is-active', panels[p].getAttribute('data-panel') === name);
     }
-    if (name === 'room') { restoreLogScroll(); }
+    if (name === 'room') { restoreLogScroll(); autoGrowInput(); }
   }
 
   /* ---------------- render all ---------------- */
@@ -2564,11 +2584,24 @@
     $('bubbleToggle').addEventListener('click', function () { setMapBubbles(!mapState.bubbles); });
 
     $('sendBtn').addEventListener('click', sendMessage);
-    $('msgInput').addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' && !ev.shiftKey) {
-        ev.preventDefault();
-        sendMessage();
-      }
+
+    /*
+      입력창 동작:
+      - 터치 주력 기기(폰·PWA): Enter는 줄바꿈, 전송은 전송 버튼
+      - PC: Enter 전송, Shift+Enter 줄바꿈
+      - 한글 IME 조합 중(ev.isComposing)에는 절대 전송하지 않는다
+    */
+    var coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
+    el.msgInput.placeholder = coarsePointer
+      ? '메시지 입력 (줄바꿈은 Enter, 전송은 오른쪽 버튼)'
+      : '메시지 입력 (Enter 전송 / Shift+Enter 줄바꿈)';
+    el.msgInput.addEventListener('input', autoGrowInput);
+    el.msgInput.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Enter') return;
+      if (ev.isComposing || ev.keyCode === 229) return;
+      if (coarsePointer || ev.shiftKey) return; /* 줄바꿈 */
+      ev.preventDefault();
+      sendMessage();
     });
     $('senderSelect').addEventListener('change', function () {
       ui.sender = this.value;

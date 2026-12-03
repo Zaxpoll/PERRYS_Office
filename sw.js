@@ -3,7 +3,7 @@
  *   · Supabase(*.supabase.co) 요청과 GET 이외 요청은 캐시하지 않고 그대로 통과
  *   · 정적 자원은 네트워크 우선, 실패할 때만 캐시(오프라인 폴백) 사용
  */
-var CACHE = 'perris-office-2026-12-03-1';
+var CACHE = 'perris-office-2026-12-03-2';
 var CORE = [
   './',
   './index.html',
