@@ -955,7 +955,7 @@
             <span class="sender__label">발신</span>
             <select id="senderSelect" aria-label="발신자 선택 (테스트용)"></select>
           </label>
-          <textarea id="msgInput" rows="1" maxlength="4000" autocomplete="off" placeholder="메시지 입력 (Enter 전송 / Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
+          <textarea id="msgInput" rows="1" maxlength="4000" autocomplete="off" placeholder="메시지 입력 (Shift+Enter로 줄바꿈)" aria-label="메시지 입력"></textarea>
           <button type="button" class="btn btn--primary" id="sendBtn">전송</button>
         </div>
       </div>
@@ -2593,8 +2593,8 @@
     */
     var coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
     el.msgInput.placeholder = coarsePointer
-      ? '메시지 입력 (줄바꿈은 Enter, 전송은 오른쪽 버튼)'
-      : '메시지 입력 (Enter 전송 / Shift+Enter 줄바꿈)';
+      ? '메시지 입력 (전송은 오른쪽 버튼)'
+      : '메시지 입력 (Shift+Enter로 줄바꿈)';
     el.msgInput.addEventListener('input', autoGrowInput);
     el.msgInput.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
