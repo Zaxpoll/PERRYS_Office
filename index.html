@@ -955,7 +955,7 @@
             <span class="sender__label">발신</span>
             <select id="senderSelect" aria-label="발신자 선택 (테스트용)"></select>
           </label>
-          <textarea id="msgInput" rows="1" maxlength="4000" autocomplete="off" placeholder="메시지 입력 (Shift+Enter로 줄바꿈)" aria-label="메시지 입력"></textarea>
+          <textarea id="msgInput" rows="1" maxlength="4000" autocomplete="off" placeholder="메시지 입력 (Shift+Enter 줄바꿈)" aria-label="메시지 입력"></textarea>
           <button type="button" class="btn btn--primary" id="sendBtn">전송</button>
         </div>
       </div>
@@ -1808,11 +1808,15 @@
   function autoGrowInput() {
     var box = el.msgInput;
     if (!box) return;
+    /* placeholder가 너비 좁은 화면에서 두 줄로 감겨 높이를 부풀리지 않게 잠시 비우고 잰다 */
+    var ph = box.placeholder;
+    box.placeholder = '';
     box.style.height = 'auto';
     var border = box.offsetHeight - box.clientHeight || 0;
     var next = box.scrollHeight + border;
     box.style.height = (next < 38 ? 38 : (next > 140 ? 140 : next)) + 'px';
     box.style.overflowY = box.scrollHeight + border > 140 ? 'auto' : 'hidden';
+    box.placeholder = ph;
   }
 
   function sendMessage() {
@@ -2593,8 +2597,8 @@
     */
     var coarsePointer = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : false;
     el.msgInput.placeholder = coarsePointer
-      ? '메시지 입력 (전송은 오른쪽 버튼)'
-      : '메시지 입력 (Shift+Enter로 줄바꿈)';
+      ? '메시지 입력 (전송은 버튼)'
+      : '메시지 입력 (Shift+Enter 줄바꿈)';
     el.msgInput.addEventListener('input', autoGrowInput);
     el.msgInput.addEventListener('keydown', function (ev) {
       if (ev.key !== 'Enter') return;
